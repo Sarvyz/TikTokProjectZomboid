@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "_help": "Coste de referencia en monedas de cada regalo. Las reglas con min_coins/max_coins usan este valor (si el regalo no esta aqui se usa el que informa TikTok). 'aliases' = otros nombres del mismo regalo (el nombre depende del idioma). Los valores de ejemplo son editables.",
+  "gifts": [
+    {
+      "name": "Rose",
+      "id": null,
+      "coins": 1,
+      "aliases": []
+    },
+    {
+      "name": "Doughnut",
+      "id": null,
+      "coins": 30,
+      "aliases": [
+        "Donut",
+        "Dona"
+      ]
+    }
+  ]
+}

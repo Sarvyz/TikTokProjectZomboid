@@ -1,0 +1,9 @@
+# Una linea JSON por evento. Las lineas que empiezan por # se ignoran.
+{"kind": "follow", "user": "ana", "event_id": "e1"}
+{"kind": "follow", "user": "ana", "event_id": "e1"}
+{"kind": "gift", "user": "luis", "event_id": "e2", "gift_name": "Rose", "unit_coins": 1, "count": 3}
+{"kind": "gift", "user": "maria", "event_id": "e3", "gift_name": "Doughnut", "unit_coins": 30, "count": 1}
+{"kind": "likes", "user": "varios", "count": 250}
+{"kind": "likes", "user": "varios", "count": 60}
+{"kind": "share", "user": "pedro", "event_id": "e4"}
+{"kind": "chat", "user": "ana", "text": "!panico"}

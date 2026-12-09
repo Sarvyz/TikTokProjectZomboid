@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "tiktok_username": "",
+  "lua_dir": "",
+  "pz_server_dir": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Project Zomboid Dedicated Server",
+  "server_name": "ztc",
+  "queue": {
+    "max_size": 200,
+    "min_gap_s": 1.0,
+    "ack_timeout_s": 15.0,
+    "dedupe_ttl_s": 120.0,
+    "max_defer_s": 30.0
+  },
+  "preset_cooldowns_s": {
+    "spawn_horde": 10,
+    "kill_player": 30
+  },
+  "budgets": [
+    {
+      "name": "zombis",
+      "presets": [
+        "spawn_zombie",
+        "spawn_horde",
+        "spawn_runner"
+      ],
+      "arg": "quantity",
+      "max": 60,
+      "window_s": 60
+    }
+  ],
+  "likes": {
+    "max_fires_per_batch": 10
+  }
+}
