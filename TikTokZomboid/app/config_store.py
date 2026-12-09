@@ -46,6 +46,13 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         {"name": "zombis", "presets": ["spawn_zombie", "spawn_horde", "spawn_runner"], "arg": "quantity", "max": 60, "window_s": 60},
     ],
     "likes": {"max_fires_per_batch": 10},
+    "tiktok": {
+        "streak_mode": "end",         # end = actua al terminar la racha con la cantidad final; incremental = por paso
+        "reconnect": True,
+        "offline_retry_s": 15.0,
+        "reconnect_min_s": 5.0,
+        "reconnect_max_s": 30.0,
+    },
 }
 
 DEFAULT_RULES: dict[str, Any] = {

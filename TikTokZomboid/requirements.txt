@@ -1,0 +1,3 @@
+# Dependencias de ejecucion de TikTok Zomboid Controller (Python 3.11)
+# TikTokLive es una libreria no oficial; fijamos la version verificada.
+TikTokLive==7.0.1
