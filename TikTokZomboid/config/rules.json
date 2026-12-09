@@ -2,25 +2,6 @@
   "version": 1,
   "rules": [
     {
-      "id": "likes_100_random_look",
-      "name": "100 likes: cambio de aspecto aleatorio",
-      "enabled": true,
-      "trigger": {
-        "type": "likes",
-        "every": 100
-      },
-      "actions": [
-        {
-          "preset": "random_look",
-          "args": {
-            "gender": "random",
-            "change_skin": true,
-            "wild_colors": false
-          }
-        }
-      ]
-    },
-    {
       "id": "follow_pierde_objeto",
       "name": "Nuevo seguidor: pierde un objeto aleatorio",
       "enabled": true,
