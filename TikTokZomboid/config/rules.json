@@ -1,10 +1,86 @@
 {
   "version": 1,
-  "_help": "Cada regla: trigger (gift|likes|follow|share|chat) -> actions (lista de presets con argumentos). count_mode para regalos en racha: once (una vez), repeat (repite N veces hasta count_max) o scale (multiplica el argumento count_arg por N hasta count_max). enabled=false desactiva la regla. Valida los cambios con: py -3.11 tools\\rules_cli.py validate",
+  "_help": "Reglas configuradas para el directo de Project Zomboid. Editalas desde la app C# (Configuracion -> Reglas) o valida con: py -3.11 tools\\rules_cli.py validate",
   "rules": [
     {
-      "id": "rosa_pierde_objeto",
-      "name": "Rosa: pierde un objeto al azar",
+      "id": "likes_100_random_look",
+      "name": "100 likes: cambio de aspecto aleatorio",
+      "enabled": true,
+      "trigger": {
+        "type": "likes",
+        "every": 100
+      },
+      "actions": [
+        {
+          "preset": "random_look",
+          "args": {
+            "gender": "random",
+            "change_skin": true,
+            "wild_colors": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "follow_pierde_objeto",
+      "name": "Nuevo seguidor: pierde un objeto aleatorio",
+      "enabled": true,
+      "trigger": {
+        "type": "follow"
+      },
+      "actions": [
+        {
+          "preset": "remove_random_item",
+          "args": {
+            "quantity": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "share_grito",
+      "name": "Compartir LIVE: el personaje grita",
+      "enabled": true,
+      "trigger": {
+        "type": "share"
+      },
+      "actions": [
+        {
+          "preset": "shout",
+          "args": {
+            "loud": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "heart_me_loadout",
+      "name": "Heart Me: kit de armas y armadura",
+      "enabled": true,
+      "trigger": {
+        "type": "gift",
+        "gift": [
+          "Heart Me"
+        ]
+      },
+      "actions": [
+        {
+          "preset": "give_loadout",
+          "args": {
+            "weapon": "Base.AssaultRifle",
+            "magazine": "Base.556Clip",
+            "magazines": 3,
+            "ammo": "Base.556Bullets",
+            "ammo_count": 60,
+            "armor": "Base.Vest_BulletSWAT,Base.Hat_RiotHelmet",
+            "equip": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "rose_spawn_zombie",
+      "name": "Rose (1 moneda): aparece zombi",
       "enabled": true,
       "trigger": {
         "type": "gift",
@@ -14,18 +90,40 @@
       },
       "actions": [
         {
-          "preset": "remove_random_item",
+          "preset": "spawn_zombie",
           "args": {
-            "quantity": 1
+            "quantity": 1,
+            "radius": 20,
+            "min_radius": 8
           }
         }
       ],
-      "count_mode": "repeat",
-      "count_max": 5
+      "count_mode": "scale",
+      "count_arg": "quantity",
+      "count_max": 20
     },
     {
-      "id": "dona_disparo",
-      "name": "Dona: disparo cerca del jugador",
+      "id": "perfume_positive_trait",
+      "name": "Perfume: rasgo positivo aleatorio",
+      "enabled": true,
+      "trigger": {
+        "type": "gift",
+        "gift": [
+          "Perfume"
+        ]
+      },
+      "actions": [
+        {
+          "preset": "add_positive_trait",
+          "args": {}
+        }
+      ],
+      "count_mode": "repeat",
+      "count_max": 3
+    },
+    {
+      "id": "doughnut_negative_trait",
+      "name": "Doughnut: rasgo negativo aleatorio",
       "enabled": true,
       "trigger": {
         "type": "gift",
@@ -37,195 +135,111 @@
       },
       "actions": [
         {
-          "preset": "gunshot",
+          "preset": "add_negative_trait",
           "args": {}
-        }
-      ]
-    },
-    {
-      "id": "100_monedas_ropa",
-      "name": "Regalo de 100-499 monedas: se quita la ropa",
-      "enabled": true,
-      "trigger": {
-        "type": "gift",
-        "min_coins": 100,
-        "max_coins": 499
-      },
-      "actions": [
-        {
-          "preset": "remove_clothing",
-          "args": {}
-        }
-      ]
-    },
-    {
-      "id": "500_monedas_inventario",
-      "name": "Regalo de 500+ monedas: inventario vacio",
-      "enabled": true,
-      "trigger": {
-        "type": "gift",
-        "min_coins": 500
-      },
-      "actions": [
-        {
-          "preset": "clear_inventory",
-          "args": {}
-        }
-      ]
-    },
-    {
-      "id": "likes_zombi",
-      "name": "Cada 100 likes: aparece un zombi",
-      "enabled": true,
-      "trigger": {
-        "type": "likes",
-        "every": 100
-      },
-      "actions": [
-        {
-          "preset": "spawn_zombie",
-          "args": {
-            "quantity": 1
-          }
-        }
-      ]
-    },
-    {
-      "id": "follow_hambre",
-      "name": "Nuevo seguidor: sube el hambre",
-      "enabled": true,
-      "trigger": {
-        "type": "follow"
-      },
-      "actions": [
-        {
-          "preset": "increase_hunger",
-          "args": {
-            "amount": 10
-          }
-        }
-      ]
-    },
-    {
-      "id": "share_alarma",
-      "name": "Compartir el LIVE: alarma de coche",
-      "enabled": true,
-      "trigger": {
-        "type": "share"
-      },
-      "actions": [
-        {
-          "preset": "car_alarm",
-          "args": {
-            "radius": 60
-          }
-        }
-      ]
-    },
-    {
-      "id": "chat_panico",
-      "name": "Ejemplo desactivado: '!panico' en el chat",
-      "enabled": false,
-      "trigger": {
-        "type": "chat",
-        "contains": [
-          "!panico"
-        ]
-      },
-      "actions": [
-        {
-          "preset": "increase_panic",
-          "args": {
-            "amount": 30
-          }
         }
       ],
-      "cooldown_s": 20
+      "count_mode": "repeat",
+      "count_max": 3
     },
     {
-      "id": "ejemplo_corredores",
-      "name": "Ejemplo desactivado: regalo de 50-99 monedas -> corredores",
-      "enabled": false,
+      "id": "paper_crane_10_runners",
+      "name": "Paper Crane: 10 corredores (runners)",
+      "enabled": true,
       "trigger": {
         "type": "gift",
-        "min_coins": 50,
-        "max_coins": 99
+        "gift": [
+          "Paper Crane"
+        ]
       },
       "actions": [
         {
           "preset": "spawn_runner",
           "args": {
-            "quantity": 3
+            "quantity": 10,
+            "radius": 25,
+            "min_radius": 10
           }
         }
       ]
     },
     {
-      "id": "ejemplo_curar",
-      "name": "Ejemplo desactivado: '!curar' en el chat",
-      "enabled": false,
-      "trigger": {
-        "type": "chat",
-        "contains": [
-          "!curar"
-        ]
-      },
-      "actions": [
-        {
-          "preset": "heal_character",
-          "args": {}
-        }
-      ],
-      "cooldown_s": 60
-    },
-    {
-      "id": "ejemplo_kit",
-      "name": "Ejemplo desactivado: '!kit' en el chat -> fusil, municion y armadura",
-      "enabled": false,
-      "trigger": {
-        "type": "chat",
-        "contains": [
-          "!kit"
-        ]
-      },
-      "actions": [
-        {
-          "preset": "give_loadout",
-          "args": {
-            "weapon": "Base.AssaultRifle",
-            "ammo_count": 60
-          }
-        }
-      ],
-      "cooldown_s": 120
-    },
-    {
-      "id": "ejemplo_alarma_casa",
-      "name": "Ejemplo desactivado: '!alarma' en el chat -> alarma de la casa",
-      "enabled": false,
-      "trigger": {
-        "type": "chat",
-        "contains": [
-          "!alarma"
-        ]
-      },
-      "actions": [
-        {
-          "preset": "house_alarm",
-          "args": {
-            "radius": 20
-          }
-        }
-      ],
-      "cooldown_s": 30
-    },
-    {
-      "id": "ejemplo_matar_jugador",
-      "name": "Ejemplo desactivado: regalo enorme -> muerte (exige confirm=true)",
-      "enabled": false,
+      "id": "confetti_trip",
+      "name": "Confetti: tropiezo",
+      "enabled": true,
       "trigger": {
         "type": "gift",
-        "min_coins": 5000
+        "gift": [
+          "Confetti"
+        ]
+      },
+      "actions": [
+        {
+          "preset": "trip_character",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "id": "corgi_horde_30",
+      "name": "Corgi: horda de 30 zombis",
+      "enabled": true,
+      "trigger": {
+        "type": "gift",
+        "gift": [
+          "Corgi"
+        ]
+      },
+      "actions": [
+        {
+          "preset": "spawn_horde",
+          "args": {
+            "quantity": 30,
+            "radius": 35,
+            "min_radius": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "money_gun_50_runners",
+      "name": "Money Gun: horda de 50 corredores (2 oleadas de 25)",
+      "enabled": true,
+      "trigger": {
+        "type": "gift",
+        "gift": [
+          "Money Gun"
+        ]
+      },
+      "actions": [
+        {
+          "preset": "spawn_runner",
+          "args": {
+            "quantity": 25,
+            "radius": 30,
+            "min_radius": 12
+          }
+        },
+        {
+          "preset": "spawn_runner",
+          "args": {
+            "quantity": 25,
+            "radius": 35,
+            "min_radius": 14
+          },
+          "delay_s": 1.5
+        }
+      ]
+    },
+    {
+      "id": "galaxy_instakill",
+      "name": "Galaxy: muerte instantanea (instakill)",
+      "enabled": true,
+      "trigger": {
+        "type": "gift",
+        "gift": [
+          "Galaxy"
+        ]
       },
       "actions": [
         {
