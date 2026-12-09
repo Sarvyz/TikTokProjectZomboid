@@ -130,6 +130,42 @@ function ZTC.raiseStatLocal(player, stat, percent, fallbackMax, label)
     return "ok", label .. "_" .. fmt(cur) .. "_to_" .. fmt(stats:get(stat))
 end
 
+-- Baja una estadistica un porcentaje de su maximo (sin bajar de 0) y la sincroniza (SERVIDOR).
+-- Util para estadisticas invertidas como ENDURANCE (1 = descansado, 0 = exhausto).
+function ZTC.lowerStat(player, stat, percent, syncFlag, fallbackMax, label, flagErr)
+    if not syncFlag then
+        return "error", label .. "_sync_flag_unavailable;" .. string.sub(tostring(flagErr or "nil"), 1, 110)
+    end
+    local stats = player:getStats()
+    local max = ZTC.statMax(stat, fallbackMax)
+    local cur = stats:get(stat)
+    local delta = math.min(max * percent / 100, cur)
+    if delta <= 0 then
+        return "ok", label .. "_already_min"
+    end
+    local nextVal = math.max(0, cur - delta)
+    stats:set(stat, nextVal)
+    syncPlayerStats(player, syncFlag)
+    return "ok", label .. "_" .. fmt(cur) .. "_to_" .. fmt(nextVal)
+end
+
+-- Igual que lowerStat pero local (CLIENTE).
+function ZTC.lowerStatLocal(player, stat, percent, fallbackMax, label)
+    if stat == nil then
+        return "error", label .. "_stat_unavailable"
+    end
+    local stats = player:getStats()
+    local max = ZTC.statMax(stat, fallbackMax)
+    local cur = stats:get(stat)
+    local delta = math.min(max * percent / 100, cur)
+    if delta <= 0 then
+        return "ok", label .. "_already_min"
+    end
+    local nextVal = math.max(0, cur - delta)
+    stats:set(stat, nextVal)
+    return "ok", label .. "_" .. fmt(cur) .. "_to_" .. fmt(stats:get(stat))
+end
+
 -- Lee una constante de SyncPlayerStatsPacket mediante una funcion getter, para capturar
 -- el motivo del fallo. Devuelve: valor | nil, mensajeDeError
 function ZTC.syncFlag(getter)
