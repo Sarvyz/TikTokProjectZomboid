@@ -1,21 +1,26 @@
 {
   "version": 1,
-  "_help": "Coste de referencia en monedas de cada regalo. Las reglas con min_coins/max_coins usan este valor (si el regalo no esta aqui se usa el que informa TikTok). 'aliases' = otros nombres del mismo regalo (el nombre depende del idioma). Los valores de ejemplo son editables.",
+  "_help": "Coste de referencia en monedas de cada regalo. Las reglas con min_coins/max_coins usan este valor (si el regalo no esta aqui se usa el que informa TikTok). Nota: 'Rose' (1 moneda) y 'Rosa' (10 monedas) son regalos distintos en TikTok.",
   "gifts": [
-    {
-      "name": "Rose",
-      "id": null,
-      "coins": 1,
-      "aliases": []
-    },
-    {
-      "name": "Doughnut",
-      "id": null,
-      "coins": 30,
-      "aliases": [
-        "Donut",
-        "Dona"
-      ]
-    }
+    {"name": "Rose", "id": null, "coins": 1, "aliases": []},
+    {"name": "Heart Me", "id": null, "coins": 1, "aliases": []},
+    {"name": "GG", "id": null, "coins": 1, "aliases": []},
+    {"name": "Ice Cream Cone", "id": null, "coins": 1, "aliases": []},
+    {"name": "TikTok", "id": null, "coins": 1, "aliases": []},
+    {"name": "Finger Heart", "id": null, "coins": 5, "aliases": []},
+    {"name": "Rosa", "id": null, "coins": 10, "aliases": []},
+    {"name": "Perfume", "id": null, "coins": 20, "aliases": []},
+    {"name": "Doughnut", "id": null, "coins": 30, "aliases": ["Donut", "Dona"]},
+    {"name": "Paper Crane", "id": null, "coins": 99, "aliases": []},
+    {"name": "Cap", "id": null, "coins": 99, "aliases": []},
+    {"name": "Hat and Mustache", "id": null, "coins": 99, "aliases": []},
+    {"name": "Confetti", "id": null, "coins": 100, "aliases": []},
+    {"name": "Hand Heart", "id": null, "coins": 100, "aliases": ["Hand Hearts"]},
+    {"name": "Sunglasses", "id": null, "coins": 199, "aliases": []},
+    {"name": "Corgi", "id": null, "coins": 299, "aliases": []},
+    {"name": "Money Gun", "id": null, "coins": 500, "aliases": []},
+    {"name": "Galaxy", "id": null, "coins": 1000, "aliases": []},
+    {"name": "Lion", "id": null, "coins": 29999, "aliases": []},
+    {"name": "TikTok Universe", "id": null, "coins": 44999, "aliases": []}
   ]
 }

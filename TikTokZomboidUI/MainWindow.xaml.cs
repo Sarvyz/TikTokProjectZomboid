@@ -688,6 +688,33 @@ public partial class MainWindow : Window
         }
     }
 
+    private void RefreshGiftPicker()
+    {
+        CmbGiftPicker.Items.Clear();
+        foreach (var g in _gifts.Where(x => !string.IsNullOrWhiteSpace(x.Name)).OrderBy(x => x.Coins).ThenBy(x => x.Name))
+        {
+            CmbGiftPicker.Items.Add(new ComboBoxItem
+            {
+                Content = $"{g.Name} ({g.Coins} mon.)",
+                Tag = g.Name,
+            });
+        }
+        if (CmbGiftPicker.Items.Count > 0)
+            CmbGiftPicker.SelectedIndex = 0;
+    }
+
+    private void BtnInsertGift_Click(object sender, RoutedEventArgs e)
+    {
+        if (CmbGiftPicker.SelectedItem is not ComboBoxItem item || item.Tag is not string giftName)
+            return;
+        var current = SplitCsv(TxtGiftNames.Text);
+        if (!current.Any(x => string.Equals(x, giftName, StringComparison.OrdinalIgnoreCase)))
+        {
+            current.Add(giftName);
+            TxtGiftNames.Text = string.Join(", ", current);
+        }
+    }
+
     private void BtnAddAction_Click(object sender, RoutedEventArgs e)
     {
         var rule = CurrentRule;
@@ -811,6 +838,7 @@ public partial class MainWindow : Window
             {
                 _gifts = new ObservableCollection<GiftDto>(gResp.Gifts);
                 GridGifts.ItemsSource = _gifts;
+                RefreshGiftPicker();
             }
 
             _settingsDoc = await _api.GetSettingsAsync();
@@ -845,6 +873,7 @@ public partial class MainWindow : Window
                 aliases = g.Aliases,
             }).ToList();
             await _api.PutJsonAsync("/api/gifts", new { gifts = list });
+            RefreshGiftPicker();
             SetFooter("Catalogo de regalos guardado.");
             MessageBox.Show("Regalos guardados correctamente.", "Listo", MessageBoxButton.OK, MessageBoxImage.Information);
         }

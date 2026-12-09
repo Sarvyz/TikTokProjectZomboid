@@ -50,7 +50,8 @@ class Event:
     def describe(self) -> str:
         who = self.user or "?"
         if self.kind == "gift":
-            return f"{who} envio {self.count}x {self.gift_name or '?'} ({self.unit_coins} monedas c/u)"
+            gid = f", id={self.gift_id}" if self.gift_id is not None else ""
+            return f"{who} envio {self.count}x {self.gift_name or '?'} ({self.unit_coins} monedas c/u{gid})"
         if self.kind == "likes":
             return f"{who} dio {self.count} likes"
         if self.kind == "follow":

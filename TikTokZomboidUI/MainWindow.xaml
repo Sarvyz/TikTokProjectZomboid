@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="TikTok Zomboid Controller"
+        Icon="Assets/app_icon.ico"
         Width="1180" Height="760" MinWidth="980" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgRoot}"
@@ -25,7 +26,8 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="TikTok Zomboid Controller" FontSize="17" FontWeight="Bold"/>
+                    <Image Source="Assets/app_icon.png" Width="28" Height="28" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="TikTok Zomboid Controller" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
                     <TextBlock x:Name="TxtBackendBadge" Text="  |  Conectando al backend..."
                                Foreground="{StaticResource AccentYellow}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                 </StackPanel>
@@ -343,7 +345,18 @@
                                                         </Grid.ColumnDefinitions>
                                                         <StackPanel Margin="0,0,8,0">
                                                             <TextBlock Text="Regalos (separados por coma, ej. Rose, Doughnut)" FontSize="12" Foreground="{StaticResource TextMuted}"/>
-                                                            <TextBox x:Name="TxtGiftNames" TextChanged="RuleField_Changed"/>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="175"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBox x:Name="TxtGiftNames" TextChanged="RuleField_Changed" Margin="0,0,4,0"/>
+                                                                <ComboBox x:Name="CmbGiftPicker" Grid.Column="1" Margin="0,0,4,0"
+                                                                          ToolTip="Elige un regalo popular del catalogo (gifts.json)"/>
+                                                                <Button Grid.Column="2" Content="+" Padding="8,4" Click="BtnInsertGift_Click"
+                                                                        ToolTip="Anadir el regalo seleccionado al campo"/>
+                                                            </Grid>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
                                                             <TextBlock Text="Monedas min." FontSize="12" Foreground="{StaticResource TextMuted}"/>
