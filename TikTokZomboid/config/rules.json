@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "_help": "Reglas configuradas para el directo de Project Zomboid. Editalas desde la app C# (Configuracion -> Reglas) o valida con: py -3.11 tools\\rules_cli.py validate",
   "rules": [
     {
       "id": "likes_100_random_look",
@@ -93,14 +92,14 @@
           "preset": "spawn_zombie",
           "args": {
             "quantity": 1,
-            "radius": 20,
-            "min_radius": 8
+            "radius": 12,
+            "min_radius": 5
           }
         }
       ],
       "count_mode": "scale",
-      "count_arg": "quantity",
-      "count_max": 20
+      "count_max": 20,
+      "count_arg": "quantity"
     },
     {
       "id": "perfume_positive_trait",
@@ -250,5 +249,6 @@
         }
       ]
     }
-  ]
+  ],
+  "_help": "Reglas configuradas para el directo de Project Zomboid. Editalas desde la app C# (Configuracion -> Reglas) o valida con: py -3.11 tools\\rules_cli.py validate"
 }

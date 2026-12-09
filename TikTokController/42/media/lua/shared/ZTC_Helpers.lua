@@ -3,43 +3,108 @@
 
 ZTC = ZTC or {}
 
+local function isWalkableSquare(cell, x, y, z)
+    if not cell then
+        return true
+    end
+    local ok, good = pcall(function()
+        local sq = cell:getGridSquare(x, y, z)
+        if not sq then return false end
+        if sq:isSolid() or sq:isSolidTrans() then return false end
+        if sq.isFree then
+            return sq:isFree(false)
+        end
+        return true
+    end)
+    return ok and good
+end
+
 -- onSpawn(lista) es opcional: se llama con la lista de zombis recien creados.
--- Genera 'quantity' zombis en posiciones aleatorias alrededor del jugador,
--- a una distancia entre minRadius y radius. Usa addZombiesInOutfit con la firma
--- corta (x, y, z, cantidad, outfit, probabilidadMujer) que aparece en el Lua vanilla.
--- Devuelve: generados, ultimoError
+-- Genera 'quantity' zombis en casillas transitables alrededor del jugador, a una distancia
+-- entre minRadius y radius, verificando el conteo REAL devuelto por addZombiesInOutfit
+-- y alertando a cada zombi hacia el jugador (pathToCharacter + spotted).
+-- Devuelve: generadosReales, ultimoError
 function ZTC.spawnZombiesAround(player, quantity, radius, minRadius, onSpawn)
     if type(addZombiesInOutfit) ~= "function" then
         return 0, "addZombiesInOutfit_unavailable"
     end
     local x0 = math.floor(player:getX())
     local y0 = math.floor(player:getY())
-    local z = math.floor(player:getZ())
+    local z0 = math.floor(player:getZ())
     if minRadius >= radius then
-        minRadius = radius - 1
+        minRadius = math.max(1, radius - 1)
     end
     local minSq = minRadius * minRadius
+    local okC, cell = pcall(getCell)
+    if not okC then cell = nil end
 
     local spawned, lastErr = 0, nil
     for i = 1, quantity do
-        local x, y = x0, y0
-        for attempt = 1, 10 do
-            x = ZombRand(x0 - radius, x0 + radius + 1)
-            y = ZombRand(y0 - radius, y0 + radius + 1)
-            local dx, dy = x - x0, y - y0
-            if dx * dx + dy * dy >= minSq then
-                break
+        local createdHere = 0
+        for trySpawn = 1, 6 do
+            local x, y, z = x0, y0, z0
+            local foundWalkable = false
+            for attempt = 1, 20 do
+                local cx = ZombRand(x0 - radius, x0 + radius + 1)
+                local cy = ZombRand(y0 - radius, y0 + radius + 1)
+                local dx, dy = cx - x0, cy - y0
+                if dx * dx + dy * dy >= minSq then
+                    if isWalkableSquare(cell, cx, cy, z0) then
+                        x, y, z = cx, cy, z0
+                        foundWalkable = true
+                        break
+                    elseif z0 > 0 and isWalkableSquare(cell, cx, cy, 0) then
+                        x, y, z = cx, cy, 0
+                        foundWalkable = true
+                        break
+                    end
+                end
+            end
+            if not foundWalkable then
+                -- fallback: cualquier casilla en el anillo
+                x = ZombRand(x0 - radius, x0 + radius + 1)
+                y = ZombRand(y0 - radius, y0 + radius + 1)
+                z = z0
+            end
+
+            -- addZombiesInOutfit devuelve la ArrayList de zombis creados realmente
+            local ok, res = pcall(addZombiesInOutfit, x, y, z, 1, nil, 50)
+            if ok then
+                local realN = 0
+                if res ~= nil then
+                    local okS, sz = pcall(function() return res:size() end)
+                    if okS and type(sz) == "number" then
+                        realN = sz
+                    else
+                        realN = 1
+                    end
+                end
+                if realN > 0 then
+                    createdHere = realN
+                    spawned = spawned + realN
+                    -- Atraer a los zombis recien creados hacia el jugador
+                    if res ~= nil then
+                        pcall(function()
+                            for k = 0, res:size() - 1 do
+                                local zed = res:get(k)
+                                pcall(function() zed:pathToCharacter(player) end)
+                                pcall(function() zed:spotted(player, true) end)
+                            end
+                        end)
+                    end
+                    if onSpawn then
+                        pcall(onSpawn, res)
+                    end
+                    break
+                else
+                    lastErr = "empty_spawn_list"
+                end
+            else
+                lastErr = tostring(res)
             end
         end
-        -- addZombiesInOutfit devuelve la lista (ArrayList) de zombis creados
-        local ok, err = pcall(addZombiesInOutfit, x, y, z, 1, nil, 50)
-        if ok then
-            spawned = spawned + 1
-            if onSpawn then
-                pcall(onSpawn, err)
-            end
-        else
-            lastErr = tostring(err)
+        if createdHere == 0 and not lastErr then
+            lastErr = "no_valid_tile"
         end
     end
     return spawned, lastErr

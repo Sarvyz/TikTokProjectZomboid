@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 import time
 import unicodedata
 import uuid
@@ -107,6 +108,7 @@ class ZomboidBridge:
         self.ack_path = self.lua_dir / ACK_FILE
         self.manifest_path = self.lua_dir / MANIFEST_FILE
         self.session = uuid.uuid4().hex[:8]
+        self._lock = threading.RLock()
         self._seq = 0
         self._pending: dict[int, tuple[str, dict[str, object]]] = {}
 
@@ -118,18 +120,21 @@ class ZomboidBridge:
         for key in args:
             if not _NAME_RE.match(key):
                 raise ValueError(f"Nombre de argumento invalido: {key!r}")
-        self._seq += 1
-        self._pending[self._seq] = (preset, dict(args))
-        self._write_commands()
-        return self._seq
+        with self._lock:
+            self._seq += 1
+            self._pending[self._seq] = (preset, dict(args))
+            self._write_commands()
+            return self._seq
 
     def acknowledge(self, seq: int) -> None:
-        if self._pending.pop(seq, None) is not None:
-            self._write_commands()
+        with self._lock:
+            if self._pending.pop(seq, None) is not None:
+                self._write_commands()
 
     def close(self) -> None:
-        self._pending.clear()
-        self._write_commands()
+        with self._lock:
+            self._pending.clear()
+            self._write_commands()
 
     def _build_text(self) -> str:
         lines = [PROTOCOL, f"session\t{self.session}"]
@@ -140,17 +145,22 @@ class ZomboidBridge:
 
     def _write_commands(self) -> None:
         self.lua_dir.mkdir(parents=True, exist_ok=True)
-        tmp = self.commands_path.with_suffix(".tmp")
-        with open(tmp, "w", encoding="ascii", newline="\n") as fh:
-            fh.write(self._build_text())
+        tmp = self.commands_path.with_name(f"{self.commands_path.stem}.{threading.get_ident()}.tmp")
+        payload = self._build_text()
         last_error: Exception | None = None
-        for _ in range(20):  # en Windows el reemplazo falla si el juego tiene el archivo abierto
+        for _ in range(25):  # en Windows el reemplazo o apertura falla si el juego tiene el archivo abierto
             try:
+                with open(tmp, "w", encoding="ascii", newline="\n") as fh:
+                    fh.write(payload)
                 os.replace(tmp, self.commands_path)
                 return
             except PermissionError as exc:
                 last_error = exc
                 time.sleep(0.05)
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
         raise OSError(f"No se pudo escribir {self.commands_path}: {last_error}")
 
     # ------------------------------------------------------------- confirmacion
