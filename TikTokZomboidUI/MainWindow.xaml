@@ -5,6 +5,7 @@
         Width="1180" Height="760" MinWidth="980" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgRoot}"
+        Foreground="{StaticResource TextPrimary}"
         Loaded="MainWindow_Loaded"
         Closing="MainWindow_Closing">
 
@@ -431,9 +432,7 @@
                                                    Foreground="{StaticResource TextMuted}" FontSize="12"/>
                                     </StackPanel>
                                     <DataGrid x:Name="GridGifts" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="True"
-                                              CanUserDeleteRows="True" Margin="0,0,0,8"
-                                              Background="{StaticResource BgInput}" Foreground="#11141A"
-                                              RowBackground="#EDF2F7" AlternatingRowBackground="#E2E8F0">
+                                              CanUserDeleteRows="True" Margin="0,0,0,8">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="140"/>
                                             <DataGridTextColumn Header="Monedas" Binding="{Binding Coins}" Width="80"/>
