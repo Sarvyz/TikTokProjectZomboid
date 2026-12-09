@@ -17,6 +17,11 @@ TikTokZomboid/config/*.tmp
 # Archivos temporales / IDE / SO
 .vscode/
 .idea/
+.vs/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# .NET / C# build artifacts
+TikTokZomboidUI/bin/
+TikTokZomboidUI/obj/
