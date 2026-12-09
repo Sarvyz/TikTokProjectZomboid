@@ -53,6 +53,16 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "reconnect_min_s": 5.0,
         "reconnect_max_s": 30.0,
     },
+    "server": {
+        "heap": "4g",
+        "admin_password": "CambiaEstaClave123",
+        "rcon_host": "127.0.0.1",
+        "rcon_port": 27015,
+        "rcon_password": "",
+        "start_timeout_s": 180.0,
+        "stop_timeout_s": 30.0,
+        "show_console": False,
+    },
 }
 
 DEFAULT_RULES: dict[str, Any] = {
