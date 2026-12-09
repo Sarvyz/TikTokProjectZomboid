@@ -1,7 +1,10 @@
--- Preset: house_alarm (SERVIDOR + CLIENTE, experimental)
--- Busca la habitacion (RoomDef) del jugador o la mas cercana en un radio y dispara
--- AmbientStreamManager.instance:doAlarm(RoomDef) (firma comprobada en 42.19). El servidor ademas genera
--- el ruido (addSound) que atrae zombis; el cliente repite doAlarm para el audio local.
+-- Preset: house_alarm (SERVIDOR + CLIENTE)
+-- Verificado en projectzomboid.jar (42.19):
+--   * En el servidor dedicado AmbientStreamManager usa DummyAmbientStreamManager (doAlarm vacio).
+--   * En el cliente AmbientStreamManager.getInstance():doAlarm(RoomDef) solo suena si
+--     def:getBuilding():isAlarmed() == true (y el edificio tiene electricidad).
+-- Por eso el servidor arma el edificio y genera el ruido (addSound) que atrae zombis, y el cliente
+-- arma el edificio localmente y dispara doAlarm(def) para el audio real de alarma de casa.
 ZTC_PRESET_DEFS = ZTC_PRESET_DEFS or {}
 
 local function roomDefAt(x, y, z)
@@ -41,10 +44,22 @@ local function findRoom(player, radius)
     return nil, nil
 end
 
-local function ring(def)
-    local mgr = AmbientStreamManager.instance
+local function armAndRing(def)
+    local b = def:getBuilding()
+    if b then
+        pcall(function() b:setAlarmed(true) end)
+    end
+    local mgr = nil
+    if AmbientStreamManager then
+        local okG, inst = pcall(function() return AmbientStreamManager.getInstance() end)
+        if okG and inst then
+            mgr = inst
+        elseif AmbientStreamManager.instance then
+            mgr = AmbientStreamManager.instance
+        end
+    end
     if not mgr then
-        error("AmbientStreamManager.instance es nil")
+        error("AmbientStreamManager unavailable")
     end
     mgr:doAlarm(def)
 end
@@ -63,9 +78,10 @@ ZTC_PRESET_DEFS[#ZTC_PRESET_DEFS + 1] = {
         if not def then
             return "error", "no_room_found"
         end
-        local okR, err = pcall(ring, def)
+        local b = def:getBuilding()
+        local armed = b and pcall(function() b:setAlarmed(true) end)
         local x, y, z = def:getX(), def:getY(), def:getZ()
-        local detail = "room_dist_" .. tostring(dist) .. (okR and ";srv_alarm_ok" or (";srv_alarm_err:" .. string.sub(tostring(err), 1, 50)))
+        local detail = "room_dist_" .. tostring(dist) .. (armed and ";armed" or ";not_armed")
         if args.noise then
             local okN = pcall(addSound, ctx.player, x, y, z, 80, 80)
             detail = detail .. (okN and ";noise" or ";noise_err")
@@ -73,14 +89,23 @@ ZTC_PRESET_DEFS[#ZTC_PRESET_DEFS + 1] = {
         return "ok", detail, { x = x, y = y, z = z }
     end,
     runClient = function(ctx, args)
-        local def = roomDefAt(tonumber(ctx.extra.x) or 0, tonumber(ctx.extra.y) or 0, tonumber(ctx.extra.z) or 0)
+        local x, y, z = tonumber(ctx.extra.x) or 0, tonumber(ctx.extra.y) or 0, tonumber(ctx.extra.z) or 0
+        local def = roomDefAt(x, y, z)
         if not def then
             return "error", "room_not_loaded_on_client"
         end
-        local ok, err = pcall(ring, def)
+        local ok, err = pcall(armAndRing, def)
         if not ok then
             return "error", string.sub(tostring(err), 1, 70)
         end
-        return "ok", "alarm"
+        -- Verificar si la casilla tiene electricidad (sin luz, doAlarm no reproduce sonido)
+        local power = "ok"
+        pcall(function()
+            local sq = getCell():getGridSquare(x, y, z)
+            if sq and not sq:haveElectricity() then
+                power = "no_grid_power"
+            end
+        end)
+        return "ok", "alarm_" .. power
     end,
 }

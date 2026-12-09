@@ -37,6 +37,9 @@ ZTC_PRESET_DEFS[#ZTC_PRESET_DEFS + 1] = {
                 local i = ZombRand(n)
                 local bp = parts:get(i)
                 if not bp:scratched() and scratch(bp, args.protect) then
+                    if type(syncBodyPart) == "function" then
+                        pcall(syncBodyPart, bp, 0xFFFFFFFFFFF)
+                    end
                     idx[#idx + 1] = tostring(i)
                     local okN, nm = pcall(function() return BodyPartType.ToString(bp:getType()) end)
                     names[#names + 1] = okN and tostring(nm) or "?"

@@ -212,8 +212,11 @@ ZTC.VITALS = { "HUNGER", "THIRST", "FATIGUE", "ENDURANCE", "PANIC", "STRESS", "B
     "ANGER", "DISCOMFORT" }
 
 local PART_FIXES = {
+    function(bp) bp:RestoreToFullHealth() end,
     function(bp) bp:SetBitten(false) end,
-    function(bp) bp:setScratched(false, false) end,
+    function(bp) bp:SetInfected(false) end,
+    function(bp) bp:SetFakeInfected(false) end,
+    function(bp) bp:setScratched(false, true) end,
     function(bp) bp:setCut(false) end,
     function(bp) bp:setBleeding(false) end,
     function(bp) bp:setDeepWounded(false) end,
@@ -231,15 +234,17 @@ local PART_FIXES = {
     function(bp) bp:setStiffness(0) end,
 }
 
--- Limpia todas las heridas. Devuelve cuantas partes del cuerpo se procesaron.
-function ZTC.healBody(player)
+-- Limpia todas las heridas. Si syncParts=true (servidor), sincroniza cada parte con
+-- syncBodyPart(bp, 0xFFFFFFFFFFF) (patron verificado en server/ClientCommands.lua:602).
+-- Devuelve: partes procesadas, partes sincronizadas.
+function ZTC.healBody(player, syncParts)
     local body = player:getBodyDamage()
     pcall(function() body:RestoreToFullHealth() end)
     pcall(function() body:setInfected(false) end)
     pcall(function() body:setInfectionTime(-1) end)
     pcall(function() body:setInfectionMortalityDuration(-1) end)
     pcall(function() body:setIsFakeInfected(false) end)
-    local done = 0
+    local done, synced = 0, 0
     local okP, parts = pcall(function() return body:getBodyParts() end)
     if okP and parts then
         for i = 0, parts:size() - 1 do
@@ -247,10 +252,15 @@ function ZTC.healBody(player)
             for _, fix in ipairs(PART_FIXES) do
                 pcall(fix, bp)
             end
+            if syncParts and type(syncBodyPart) == "function" then
+                if pcall(syncBodyPart, bp, 0xFFFFFFFFFFF) then
+                    synced = synced + 1
+                end
+            end
             done = done + 1
         end
     end
-    return done
+    return done, synced
 end
 
 -- Resetea las estadisticas de enfermedad (y opcionalmente las vitales).

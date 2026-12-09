@@ -1,7 +1,8 @@
 -- Preset: give_loadout (SERVIDOR + CLIENTE)
--- Servidor: anade al inventario el arma, cargadores, municion y armadura (AddItem + sendAddItemToContainer)
--- e intenta precargar el arma. Cliente: espera a que los objetos lleguen y los equipa con las acciones
--- cronometradas del juego (ISWearClothing / ISEquipWeaponAction); el movimiento puede cancelarlas.
+-- Servidor: crea el arma (precargada antes de enviarla), cargadores llenos, municion y armadura,
+-- y los equipa de forma INSTANTANEA siguiendo el patron de ISClothingExtraAction / ISEquipWeaponAction
+-- (setWornItem + sendClothing + syncVisuals y setPrimaryHandItem/setSecondaryHandItem + sendEquip).
+-- Cliente: refresca el modelo visual y el inventario.
 -- Identificadores tomados de media/scripts de 42.19: Base.AssaultRifle (+ Base.556Clip, municion 556),
 -- Base.AssaultRifle2 (M14, Base.M14Clip, 308), Base.HuntingRifle (308), Base.Pistol (Base.9mmClip, 9mm)...
 ZTC_PRESET_DEFS = ZTC_PRESET_DEFS or {}
@@ -21,44 +22,108 @@ local function split(list)
     return out
 end
 
-local function addItems(inv, fullType, count)
-    local first, added = nil, 0
+-- Crea 'count' objetos, ejecuta optional setupFn(item) ANTES de sendAddItemToContainer
+-- para que los cambios (balas, cargador, recamara) viajen en el paquete inicial al cliente.
+local function addItems(inv, fullType, count, setupFn)
+    local list = {}
     for i = 1, count do
         local ok, item = pcall(function() return inv:AddItem(fullType) end)
         if ok and item then
+            if setupFn then
+                pcall(setupFn, item)
+            end
             sendAddItemToContainer(inv, item)
-            added = added + 1
-            first = first or item
+            list[#list + 1] = item
         end
     end
-    return added, first
+    return list
 end
 
-local function findByType(player, fullType)
-    local items = player:getInventory():getItems()
-    for i = 0, items:size() - 1 do
-        local it = items:get(i)
-        if it:getFullType() == fullType then
-            return it
+local function preloadWeapon(item)
+    local pre = {}
+    local okExt, usesExt = pcall(function() return item:usesExternalMagazine() end)
+    if (not okExt or usesExt) and pcall(function() item:setContainsClip(true) end) then
+        pre[#pre + 1] = "clip"
+    end
+    local okM, maxAmmo = pcall(function() return item:getMaxAmmo() end)
+    local ammoToLoad = (okM and type(maxAmmo) == "number" and maxAmmo > 0) and maxAmmo or 30
+    if pcall(function() item:setCurrentAmmoCount(ammoToLoad) end) then
+        pre[#pre + 1] = "ammo" .. tostring(ammoToLoad)
+    end
+    local okCh, hasCh = pcall(function() return item:haveChamber() end)
+    if (not okCh or hasCh) and pcall(function() item:setRoundChambered(true) end) then
+        pre[#pre + 1] = "chamber"
+    end
+    return pre
+end
+
+local function preloadMagazine(item)
+    local okM, maxAmmo = pcall(function() return item:getMaxAmmo() end)
+    if okM and type(maxAmmo) == "number" and maxAmmo > 0 then
+        pcall(function() item:setCurrentAmmoCount(maxAmmo) end)
+    end
+end
+
+local function equipArmorInstant(player, item)
+    local loc = nil
+    local okC, isCont = pcall(function() return item:IsInventoryContainer() end)
+    if okC and isCont then
+        local okE, eq = pcall(function() return item:canBeEquipped() end)
+        if okE and eq and eq ~= "" then
+            loc = eq
         end
     end
-    return nil
+    if not loc then
+        local okL, bl = pcall(function() return item:getBodyLocation() end)
+        if okL and bl and bl ~= "" then
+            loc = bl
+        end
+    end
+    if not loc then
+        return false
+    end
+    local okW = pcall(function()
+        player:setWornItem(loc, item)
+        sendClothing(player, loc, item)
+    end)
+    return okW
+end
+
+local function equipWeaponInstant(player, weapon)
+    local ok = pcall(function()
+        local twoHands = false
+        local okT, th = pcall(function() return weapon:isTwoHandWeapon() end)
+        if okT and th then twoHands = true end
+        player:setPrimaryHandItem(nil)
+        if twoHands then
+            player:setSecondaryHandItem(nil)
+            player:setPrimaryHandItem(weapon)
+            player:setSecondaryHandItem(weapon)
+        else
+            local sec = player:getSecondaryHandItem()
+            if sec and (sec == weapon or (sec.isRequiresEquippedBothHands and sec:isRequiresEquippedBothHands())) then
+                player:setSecondaryHandItem(nil)
+            end
+            player:setPrimaryHandItem(weapon)
+        end
+        sendEquip(player)
+    end)
+    return ok
 end
 
 ZTC_PRESET_DEFS[#ZTC_PRESET_DEFS + 1] = {
     name = "give_loadout",
     where = "both",
-    async = true,
-    description = "Da un arma con municion y armadura y los equipa automaticamente.",
+    description = "Da un arma cargada con cargadores llenos, municion y armadura y los equipa al instante.",
     example = "give_loadout weapon=Base.AssaultRifle ammo_count=60",
     args = {
         { name = "weapon",     type = "string", default = "Base.AssaultRifle",  max = 60,  description = "Arma ('none' = ninguna)." },
         { name = "magazine",   type = "string", default = "Base.556Clip",       max = 60,  description = "Cargador del arma ('none' = ninguno)." },
-        { name = "magazines",  type = "int",    default = 3, min = 0, max = 10,            description = "Cantidad de cargadores." },
+        { name = "magazines",  type = "int",    default = 3, min = 0, max = 10,            description = "Cantidad de cargadores llenos." },
         { name = "ammo",       type = "string", default = "Base.556Bullets",    max = 60,  description = "Municion suelta ('none' = ninguna)." },
         { name = "ammo_count", type = "int",    default = 60, min = 0, max = 300,          description = "Cantidad de balas sueltas." },
         { name = "armor",      type = "string", default = "Base.Vest_BulletSWAT,Base.Hat_RiotHelmet", max = 200, description = "Prendas separadas por coma ('none' = ninguna)." },
-        { name = "equip",      type = "bool",   default = true,                            description = "true = equipar automaticamente." },
+        { name = "equip",      type = "bool",   default = true,                            description = "true = equipar al instante." },
     },
     run = function(ctx, args)
         local ids = split(args.weapon)
@@ -74,99 +139,72 @@ ZTC_PRESET_DEFS[#ZTC_PRESET_DEFS + 1] = {
         if args.magazines + args.ammo_count + #ids > MAX_TOTAL_ITEMS then
             return "error", "too_many_items"
         end
-        local inv = ctx.player:getInventory()
+        local player = ctx.player
+        local inv = player:getInventory()
         local report, missing = {}, {}
 
         local weaponType = split(args.weapon)[1]
-        local weaponItem
+        local weaponItem, preInfo = nil, nil
         if weaponType then
-            local n, it = addItems(inv, weaponType, 1)
-            weaponItem = it
-            report[#report + 1] = "weapon_" .. tostring(n)
-            if n == 0 then missing[#missing + 1] = weaponType end
+            local created = addItems(inv, weaponType, 1, function(it)
+                preInfo = preloadWeapon(it)
+            end)
+            weaponItem = created[1]
+            report[#report + 1] = "weapon_" .. tostring(#created)
+            if #created == 0 then missing[#missing + 1] = weaponType end
         end
         if args.magazine ~= "none" and args.magazines > 0 then
-            local n = addItems(inv, args.magazine, args.magazines)
-            report[#report + 1] = "mags_" .. tostring(n)
-            if n == 0 then missing[#missing + 1] = args.magazine end
+            local created = addItems(inv, args.magazine, args.magazines, preloadMagazine)
+            report[#report + 1] = "mags_" .. tostring(#created)
+            if #created == 0 then missing[#missing + 1] = args.magazine end
         end
         if args.ammo ~= "none" and args.ammo_count > 0 then
-            local n = addItems(inv, args.ammo, args.ammo_count)
-            report[#report + 1] = "ammo_" .. tostring(n)
-            if n == 0 then missing[#missing + 1] = args.ammo end
+            local created = addItems(inv, args.ammo, args.ammo_count, nil)
+            report[#report + 1] = "ammo_" .. tostring(#created)
+            if #created == 0 then missing[#missing + 1] = args.ammo end
         end
-        local armorTypes = {}
+        local armorItems = {}
         for _, a in ipairs(split(args.armor)) do
-            local n = addItems(inv, a, 1)
-            if n == 0 then missing[#missing + 1] = a else armorTypes[#armorTypes + 1] = a end
+            local created = addItems(inv, a, 1, nil)
+            if #created == 0 then
+                missing[#missing + 1] = a
+            else
+                armorItems[#armorItems + 1] = created[1]
+            end
         end
-        report[#report + 1] = "armor_" .. tostring(#armorTypes)
+        report[#report + 1] = "armor_" .. tostring(#armorItems)
 
-        -- intento (sin verificar en 42.19) de dejar el arma cargada; se informa de lo que funciona
-        if weaponItem then
-            local pre = {}
-            if pcall(function() weaponItem:setContainsClip(true) end) then pre[#pre + 1] = "clip" end
-            if pcall(function() weaponItem:setCurrentAmmoCount(30) end) then pre[#pre + 1] = "ammo" end
-            if pcall(function() weaponItem:setRoundChambered(true) end) then pre[#pre + 1] = "chamber" end
-            report[#report + 1] = "preload_" .. (#pre > 0 and table.concat(pre, "+") or "none")
+        if preInfo then
+            report[#report + 1] = "preload_" .. (#preInfo > 0 and table.concat(preInfo, "+") or "none")
         end
+
+        local equipped = 0
+        if args.equip then
+            for _, item in ipairs(armorItems) do
+                if equipArmorInstant(player, item) then
+                    equipped = equipped + 1
+                end
+            end
+            if #armorItems > 0 then
+                pcall(syncVisuals, player)
+            end
+            if weaponItem and equipWeaponInstant(player, weaponItem) then
+                equipped = equipped + 1
+            end
+            report[#report + 1] = "equipped_" .. tostring(equipped)
+        end
+
         if #missing == #ids and #ids > 0 then
             return "error", "unknown_items:" .. table.concat(missing, ",")
         end
         if #missing > 0 then
             report[#report + 1] = "unknown:" .. table.concat(missing, ",")
         end
-        return "ok", table.concat(report, ";"), { weapon = weaponType or "", armor = table.concat(armorTypes, ",") }
+        return "ok", table.concat(report, ";")
     end,
     runClient = function(ctx, args)
-        if not args.equip then
-            ctx.reply("ok", "equip_skipped")
-            return
-        end
-        local wanted = {}
-        for token in string.gmatch(tostring(ctx.extra.armor or ""), "[^,]+") do wanted[#wanted + 1] = { type = token, armor = true } end
-        local w = tostring(ctx.extra.weapon or "")
-        if w ~= "" then wanted[#wanted + 1] = { type = w, armor = false } end
-        if #wanted == 0 then
-            ctx.reply("ok", "nothing_to_equip")
-            return
-        end
-        local waited, handler = 0, nil
-        handler = function()
-            waited = waited + 1
-            if waited % 10 ~= 0 then
-                return
-            end
-            local queued, found = 0, {}
-            for _, w2 in ipairs(wanted) do
-                found[#found + 1] = findByType(ctx.player, w2.type)
-            end
-            local all = true
-            for i = 1, #wanted do
-                if not found[i] then all = false end
-            end
-            if all or waited >= 600 then
-                Events.OnTick.Remove(handler)
-                for i, w2 in ipairs(wanted) do
-                    local item = found[i]
-                    if item then
-                        local ok = pcall(function()
-                            if w2.armor then
-                                ISTimedActionQueue.add(ISWearClothing:new(ctx.player, item, 50))
-                            else
-                                ISTimedActionQueue.add(ISEquipWeaponAction:new(ctx.player, item, 50, true, item:isTwoHandWeapon()))
-                            end
-                        end)
-                        if ok then queued = queued + 1 end
-                    end
-                end
-                if queued == 0 then
-                    ctx.reply("error", "items_not_found_on_client")
-                else
-                    ctx.reply("ok", "equipping_" .. tostring(queued) .. "_of_" .. tostring(#wanted))
-                end
-            end
-        end
-        Events.OnTick.Add(handler)
+        pcall(function() ctx.player:resetModelNextFrame() end)
+        pcall(triggerEvent, "OnClothingUpdated", ctx.player)
+        return "ok", args.equip and "refreshed" or "equip_skipped"
     end,
 }

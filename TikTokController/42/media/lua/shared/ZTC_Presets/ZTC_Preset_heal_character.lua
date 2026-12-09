@@ -14,7 +14,7 @@ ZTC_PRESET_DEFS[#ZTC_PRESET_DEFS + 1] = {
     },
     run = function(ctx, args)
         local player = ctx.player
-        local parts = ZTC.healBody(player)
+        local parts, syncedParts = ZTC.healBody(player, true)
         local reset, masks = ZTC.resetStats(player, args.vitals)
         local synced = 0
         for _, m in ipairs(masks) do
@@ -22,10 +22,10 @@ ZTC_PRESET_DEFS[#ZTC_PRESET_DEFS + 1] = {
         end
         local dmg = pcall(sendDamage, player) and "ok" or "na"
         pcall(sendPlayerStatsChange, player)
-        return "ok", "parts_" .. tostring(parts) .. ";stats_" .. tostring(reset) .. ";sync_" .. tostring(synced) .. ";dmg_" .. dmg
+        return "ok", "parts_" .. tostring(parts) .. ";psync_" .. tostring(syncedParts) .. ";stats_" .. tostring(reset) .. ";sync_" .. tostring(synced) .. ";dmg_" .. dmg
     end,
     runClient = function(ctx, args)
-        local parts = ZTC.healBody(ctx.player)
+        local parts = ZTC.healBody(ctx.player, false)
         local reset = ZTC.resetStats(ctx.player, args.vitals)
         return "ok", "parts_" .. tostring(parts) .. ";stats_" .. tostring(reset)
     end,
