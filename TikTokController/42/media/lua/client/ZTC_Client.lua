@@ -29,6 +29,8 @@ function Client.run(payload)
         detail = "not_a_client_preset"
     elseif not player then
         detail = "no_player"
+    elseif pcall(function() return player:isDead() end) and player:isDead() then
+        detail = "player_dead"
     else
         local raw, extra = {}, {}
         for k, v in pairs(payload) do

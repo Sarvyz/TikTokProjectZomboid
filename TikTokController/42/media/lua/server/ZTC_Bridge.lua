@@ -73,9 +73,21 @@ end
 function Bridge.getTarget()
     local players = getOnlinePlayers()
     if not players or players:size() == 0 then
-        return nil
+        return nil, "no_players_online"
     end
-    return players:get(0)   -- partida de un solo jugador: el primero conectado
+    local p = players:get(0)   -- partida de un solo jugador: el primero conectado
+    if not p then
+        return nil, "no_players_online"
+    end
+    local okD, dead = pcall(function() return p:isDead() end)
+    if okD and dead then
+        return nil, "player_dead_or_respawning"
+    end
+    local okSq, sq = pcall(function() return p:getCurrentSquare() end)
+    if okSq and not sq then
+        return nil, "player_not_in_world"
+    end
+    return p, nil
 end
 
 -- Devuelve status, detail   (o nil si el resultado llegara despues, desde el cliente)
@@ -88,9 +100,9 @@ function Bridge.execute(cmd)
     if not args then
         return "error", notes
     end
-    local target = Bridge.getTarget()
+    local target, targetErr = Bridge.getTarget()
     if not target then
-        return "error", "no_players_online"
+        return "error", targetErr or "no_players_online"
     end
 
     if def.where == "both" then
@@ -302,6 +314,14 @@ function Bridge.onServerStarted()
     if not okd then
         ZTC.log("diag sync fallo: " .. tostring(errd))
     end
+    -- Publicar manifiesto y ack al arrancar para que los presets esten listos incluso con PauseEmpty=true
+    Bridge.manifestDone = true
+    local okm, errm = pcall(Bridge.writeManifest)
+    if not okm then
+        Bridge.manifestDone = false
+        ZTC.log("error escribiendo manifiesto en onServerStarted: " .. tostring(errm))
+    end
+    pcall(Bridge.writeAck)
 end
 
 Events.OnTick.Add(Bridge.onTick)
