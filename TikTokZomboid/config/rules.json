@@ -182,13 +182,34 @@
       ]
     },
     {
-      "id": "money_gun_50_runners",
-      "name": "Money Gun: horda de 50 corredores (2 oleadas de 25)",
+      "id": "money_gun_random_teleport",
+      "name": "Money Gun: teletransporte a ciudad aleatoria",
       "enabled": true,
       "trigger": {
         "type": "gift",
         "gift": [
           "Money Gun"
+        ]
+      },
+      "actions": [
+        {
+          "preset": "random_teleport",
+          "args": {
+            "mode": "city",
+            "announce": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "swan_50_runners",
+      "name": "Swan (Cisne): horda de 50 corredores (2 oleadas de 25)",
+      "enabled": true,
+      "trigger": {
+        "type": "gift",
+        "gift": [
+          "Swan",
+          "Cisne"
         ]
       },
       "actions": [

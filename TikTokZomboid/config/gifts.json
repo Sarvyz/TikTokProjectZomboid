@@ -19,6 +19,7 @@
     {"name": "Sunglasses", "id": null, "coins": 199, "aliases": []},
     {"name": "Corgi", "id": null, "coins": 299, "aliases": []},
     {"name": "Money Gun", "id": null, "coins": 500, "aliases": []},
+    {"name": "Swan", "id": null, "coins": 699, "aliases": ["Cisne"]},
     {"name": "Galaxy", "id": null, "coins": 1000, "aliases": []},
     {"name": "Lion", "id": null, "coins": 29999, "aliases": []},
     {"name": "TikTok Universe", "id": null, "coins": 44999, "aliases": []}

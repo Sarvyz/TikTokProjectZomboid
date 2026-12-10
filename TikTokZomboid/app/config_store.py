@@ -172,6 +172,7 @@ DEFAULT_GIFTS: dict[str, Any] = {
         {"name": "Sunglasses", "id": None, "coins": 199, "aliases": []},
         {"name": "Corgi", "id": None, "coins": 299, "aliases": []},
         {"name": "Money Gun", "id": None, "coins": 500, "aliases": []},
+        {"name": "Swan", "id": None, "coins": 699, "aliases": ["Cisne"]},
         {"name": "Galaxy", "id": None, "coins": 1000, "aliases": []},
         {"name": "Lion", "id": None, "coins": 29999, "aliases": []},
         {"name": "TikTok Universe", "id": None, "coins": 44999, "aliases": []},
