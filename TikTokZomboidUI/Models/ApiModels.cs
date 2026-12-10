@@ -57,6 +57,7 @@ public sealed class ManagerInfo
     [JsonPropertyName("stats")] public Dictionary<string, int> Stats { get; set; } = new();
     [JsonPropertyName("likes_progress")] public Dictionary<string, List<int>> LikesProgress { get; set; } = new();
     [JsonPropertyName("issues")] public List<string> Issues { get; set; } = new();
+    [JsonPropertyName("gift_alert_seq")] public int GiftAlertSeq { get; set; }
 }
 
 public sealed class PendingJobInfo

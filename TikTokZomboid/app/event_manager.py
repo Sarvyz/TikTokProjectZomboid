@@ -27,7 +27,49 @@ from typing import Any, Callable
 from .config_store import ConfigStore
 from .events import Event
 from .preset_catalog import PresetCatalog, ValidationError
-from .rules import GiftCatalog, Rule, parse_rules, rule_matches, validate_against_catalog
+from .rules import GiftCatalog, Rule, norm, parse_rules, rule_matches, validate_against_catalog
+
+
+# Nombres bonitos y articulo en espanol para el mensaje de agradecimiento en el juego (solo ASCII)
+_GIFT_ES: dict[str, tuple[str, str]] = {
+    "rose": ("la", "Rosa"),
+    "rosa": ("la", "Rosa"),
+    "heart me": ("el", "Heart Me"),
+    "doughnut": ("la", "Dona"),
+    "donut": ("la", "Dona"),
+    "dona": ("la", "Dona"),
+    "perfume": ("el", "Perfume"),
+    "paper crane": ("la", "Grulla de Papel"),
+    "confetti": ("el", "Confetti"),
+    "corgi": ("el", "Corgi"),
+    "money gun": ("la", "Money Gun"),
+    "swan": ("el", "Cisne"),
+    "cisne": ("el", "Cisne"),
+    "galaxy": ("la", "Galaxia"),
+    "hand heart": ("el", "Hand Heart"),
+    "finger heart": ("el", "Finger Heart"),
+    "cap": ("la", "Gorra"),
+    "sunglasses": ("las", "Gafas"),
+    "ice cream cone": ("el", "Helado"),
+    "lion": ("el", "Leon"),
+    "tiktok universe": ("el", "Universo"),
+}
+
+
+def format_donation_thanks(ev: Event, cfg: dict) -> str:
+    """Construye el mensaje de agradecimiento para el personaje (max 120 chars)."""
+    who = (ev.user or "alguien").strip()
+    key = norm(ev.gift_name)
+    article, pretty = _GIFT_ES.get(key, ("el", ev.gift_name or "regalo"))
+    if ev.count > 1:
+        tpl = str(cfg.get("template_multi") or "Muchas gracias {user} por {count}x {gift}!")
+    else:
+        tpl = str(cfg.get("template_single") or "Muchas gracias {user} por {article} {gift}!")
+    try:
+        text = tpl.format(user=who, article=article, gift=pretty, count=ev.count)
+    except Exception:
+        text = f"Muchas gracias {who} por {article} {pretty}!"
+    return text[:120]
 
 
 @dataclass
@@ -69,6 +111,7 @@ class EventManager:
         self.history: deque[dict] = deque(maxlen=300)
         self.stats = {"likes": 0, "gifts": 0, "coins": 0, "follows": 0, "shares": 0, "chats": 0,
                       "executed": 0, "failed": 0, "dropped": 0, "duplicates": 0}
+        self._gift_alert_seq = 0
 
         self.settings: dict = {}
         self.rules: list[Rule] = []
@@ -134,6 +177,8 @@ class EventManager:
             fired: list[str] = []
             if ev.kind == "likes":
                 return self._handle_likes(ev)
+            if ev.kind == "gift":
+                self._handle_donation_alert(ev, now)
             for rule in self.rules:
                 if not rule.active or not rule_matches(rule, ev, self.gifts):
                     continue
@@ -154,6 +199,27 @@ class EventManager:
             return True
         self._seen[key] = now + ttl
         return False
+
+    def _handle_donation_alert(self, ev: Event, now: float) -> None:
+        """Registra alerta sonora y encola el mensaje 'Muchas gracias...' en el juego."""
+        cfg = self.settings.get("donation_alerts") or {}
+        if not cfg.get("enabled", True):
+            return
+        total_coins = self.gifts.coins(ev) * max(1, ev.count)
+        if total_coins < int(cfg.get("min_coins", 1)):
+            return
+        self._gift_alert_seq += 1
+        if not cfg.get("say_in_game", True):
+            return
+        catalog = self.catalog()
+        if catalog is None or "message" not in catalog.presets:
+            return
+        text = format_donation_thanks(ev, cfg)
+        try:
+            typed = catalog.validate("message", {"text": text})
+        except ValidationError:
+            return
+        self._push(Job("donation_thanks", "message", typed, now, now, ev.describe()))
 
     def _count(self, ev: Event) -> None:
         if ev.kind == "gift":
@@ -366,7 +432,8 @@ class EventManager:
             self.log.exception("fallo al enviar %s", job.preset)
 
         self._preset_last[job.preset] = now
-        self._next_slot = self._clock() + float(self._q("min_gap_s"))
+        if job.rule_id != "donation_thanks":
+            self._next_slot = self._clock() + float(self._q("min_gap_s"))
         ok = status == "ok"
         self.stats["executed" if ok else "failed"] += 1
         self._emit({"type": "result", "rule": job.rule_id, "preset": job.preset, "args": args,
@@ -424,4 +491,5 @@ class EventManager:
     def status(self) -> dict:
         with self._lock:
             return {"paused": self._paused, "queue": len(self._heap), "stats": dict(self.stats),
-                    "likes_progress": self.likes_progress(), "issues": list(self.issues)}
+                    "likes_progress": self.likes_progress(), "issues": list(self.issues),
+                    "gift_alert_seq": self._gift_alert_seq}

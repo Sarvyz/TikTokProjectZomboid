@@ -63,6 +63,16 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "stop_timeout_s": 30.0,
         "show_console": False,
     },
+    "donation_alerts": {
+        "enabled": True,
+        "min_coins": 1,
+        "say_in_game": True,
+        "sound_enabled": True,
+        "sound_file": "",
+        "sound_volume": 0.85,
+        "template_single": "Muchas gracias {user} por {article} {gift}!",
+        "template_multi": "Muchas gracias {user} por {count}x {gift}!",
+    },
 }
 
 DEFAULT_RULES: dict[str, Any] = {

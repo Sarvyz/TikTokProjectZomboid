@@ -119,6 +119,24 @@ class TestLocalApi(unittest.TestCase):
         self.assertEqual(code, 404)
         self.assertFalse(nf["ok"])
 
+    def test_donation_thanks_message_and_alert_seq(self) -> None:
+        from app.events import Event
+
+        before = self.ctrl.manager.status()["gift_alert_seq"]
+        ev = Event(kind="gift", user="carlos", event_id="g1", gift_name="Swan", unit_coins=699, count=1)
+        self.ctrl.manager.handle_event(ev)
+        after = self.ctrl.manager.status()["gift_alert_seq"]
+        self.assertEqual(after, before + 1)
+        pending = self.ctrl.manager.pending()
+        msgs = [j for j in pending if j["preset"] == "message"]
+        self.assertEqual(len(msgs), 1)
+        self.assertEqual(msgs[0]["args"]["text"], "Muchas gracias carlos por el Cisne!")
+
+        ev2 = Event(kind="gift", user="ana", event_id="g2", gift_name="Rose", unit_coins=1, count=3)
+        self.ctrl.manager.handle_event(ev2)
+        msgs2 = [j for j in self.ctrl.manager.pending() if j["preset"] == "message"]
+        self.assertTrue(any(m["args"]["text"] == "Muchas gracias ana por 3x Rosa!" for m in msgs2))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

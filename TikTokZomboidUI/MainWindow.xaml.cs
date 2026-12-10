@@ -1,11 +1,13 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using TikTokZomboidUI.Models;
 using TikTokZomboidUI.Services;
 
@@ -16,6 +18,7 @@ public partial class MainWindow : Window
     private readonly ApiClient _api = new();
     private readonly BackendProcessHost _backendHost = new();
     private readonly DispatcherTimer _pollTimer;
+    private readonly MediaPlayer _soundPlayer = new();
 
     private List<PresetInfo> _allPresets = new();
     private List<RuleDto> _rules = new();
@@ -28,6 +31,10 @@ public partial class MainWindow : Window
     private bool _suppressRuleEvents;
     private bool _userEditedTikTokBox;
     private int _pollCounter;
+    private int _lastGiftAlertSeq = -1;
+    private bool _alertSoundEnabled = true;
+    private string _alertSoundFile = "";
+    private double _alertSoundVolume = 0.85;
 
     // Controles dinamicos para la pestana Presets (nombre arg -> getter de valor)
     private readonly Dictionary<string, Func<object?>> _presetTestArgGetters = new();
@@ -240,6 +247,36 @@ public partial class MainWindow : Window
         {
             ListHistory.Items.Add(st.History[i].FormatLine());
         }
+
+        // Sonido de donacion (solo cuando aumenta el contador respecto al estado inicial)
+        if (_lastGiftAlertSeq < 0)
+        {
+            _lastGiftAlertSeq = st.Manager.GiftAlertSeq;
+        }
+        else if (st.Manager.GiftAlertSeq > _lastGiftAlertSeq)
+        {
+            _lastGiftAlertSeq = st.Manager.GiftAlertSeq;
+            if (_alertSoundEnabled)
+                PlayDonationSound();
+        }
+    }
+
+    private void PlayDonationSound(string? overridePath = null)
+    {
+        try
+        {
+            var custom = (overridePath ?? _alertSoundFile).Trim();
+            var path = !string.IsNullOrEmpty(custom) && File.Exists(custom)
+                ? custom
+                : Path.Combine(AppContext.BaseDirectory, "Assets", "donation_pling.wav");
+            if (!File.Exists(path)) return;
+            _soundPlayer.Stop();
+            _soundPlayer.Open(new Uri(path, UriKind.Absolute));
+            _soundPlayer.Volume = Math.Clamp(_alertSoundVolume, 0.0, 1.0);
+            _soundPlayer.Position = TimeSpan.Zero;
+            _soundPlayer.Play();
+        }
+        catch { }
     }
 
     private async Task RefreshServerLogsAsync()
@@ -852,6 +889,14 @@ public partial class MainWindow : Window
                 ChkSetShowConsole.IsChecked = srv?["show_console"]?.GetValue<bool>() ?? false;
                 var tk = _settingsDoc["tiktok"]?.AsObject();
                 SelectComboText(CmbSetStreakMode, tk?["streak_mode"]?.GetValue<string>() ?? "end");
+
+                var alerts = _settingsDoc["donation_alerts"]?.AsObject();
+                ChkAlertSayInGame.IsChecked = alerts?["say_in_game"]?.GetValue<bool>() ?? true;
+                _alertSoundEnabled = alerts?["sound_enabled"]?.GetValue<bool>() ?? true;
+                _alertSoundFile = alerts?["sound_file"]?.GetValue<string>() ?? "";
+                _alertSoundVolume = alerts?["sound_volume"]?.GetValue<double>() ?? 0.85;
+                ChkAlertSoundEnabled.IsChecked = _alertSoundEnabled;
+                TxtAlertSoundFile.Text = _alertSoundFile;
             }
         }
         catch (Exception ex)
@@ -902,6 +947,16 @@ public partial class MainWindow : Window
             tk["streak_mode"] = GetComboText(CmbSetStreakMode, "end");
             _settingsDoc["tiktok"] = tk;
 
+            var alerts = _settingsDoc["donation_alerts"]?.AsObject() ?? new JsonObject();
+            alerts["enabled"] = true;
+            alerts["say_in_game"] = ChkAlertSayInGame.IsChecked == true;
+            alerts["sound_enabled"] = ChkAlertSoundEnabled.IsChecked == true;
+            alerts["sound_file"] = TxtAlertSoundFile.Text.Trim();
+            _settingsDoc["donation_alerts"] = alerts;
+
+            _alertSoundEnabled = ChkAlertSoundEnabled.IsChecked == true;
+            _alertSoundFile = TxtAlertSoundFile.Text.Trim();
+
             await _api.PutJsonAsync("/api/settings", _settingsDoc);
             TxtTikTokUser.Text = user;
             SetFooter("Ajustes guardados en settings.json.");
@@ -911,6 +966,22 @@ public partial class MainWindow : Window
         {
             MessageBox.Show($"Error guardando ajustes: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void BtnBrowseSound_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Elegir sonido de donacion",
+            Filter = "Archivos de audio (*.wav;*.mp3)|*.wav;*.mp3|Todos los archivos (*.*)|*.*",
+        };
+        if (dlg.ShowDialog() == true)
+            TxtAlertSoundFile.Text = dlg.FileName;
+    }
+
+    private void BtnTestSound_Click(object sender, RoutedEventArgs e)
+    {
+        PlayDonationSound(TxtAlertSoundFile.Text.Trim());
     }
 
     // =========================================================================

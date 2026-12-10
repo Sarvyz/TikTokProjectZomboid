@@ -490,7 +490,26 @@
                                     </ComboBox>
 
                                     <CheckBox x:Name="ChkSetShowConsole" Content="Mostrar ventana negra de consola del servidor al arrancar"
-                                              Margin="0,0,0,14"/>
+                                              Margin="0,0,0,12"/>
+
+                                    <Border Background="{StaticResource BgRoot}" CornerRadius="6" Padding="10" Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <TextBlock Text="Alertas de donacion (regalos con monedas)" FontWeight="Bold" Margin="0,0,0,6"/>
+                                            <CheckBox x:Name="ChkAlertSayInGame" Content="Personaje dice 'Muchas gracias usuario por el/la regalo!'" Margin="0,0,0,6"/>
+                                            <CheckBox x:Name="ChkAlertSoundEnabled" Content="Reproducir sonido (pling!) en esta PC al recibir regalo" Margin="0,0,0,8"/>
+                                            <TextBlock Text="Archivo de sonido personalizado (.mp3 o .wav; vacio = pling incluido)" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                            <Grid Margin="0,2,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox x:Name="TxtAlertSoundFile" Margin="0,0,6,0"/>
+                                                <Button Grid.Column="1" Content="Elegir..." Click="BtnBrowseSound_Click" Padding="8,4" Margin="0,0,4,0"/>
+                                                <Button Grid.Column="2" Content="Probar" Click="BtnTestSound_Click" Padding="8,4"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
 
                                     <Button Content="Guardar ajustes" Style="{StaticResource SuccessButton}"
                                             HorizontalAlignment="Right" Click="BtnSaveSettings_Click"/>
